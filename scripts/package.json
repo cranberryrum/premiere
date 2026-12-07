@@ -1,0 +1,9 @@
+{
+  "name": "premiere-render",
+  "private": true,
+  "type": "module",
+  "description": "Renders a Premiere film (HTML) to a 60fps video, frame by frame.",
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

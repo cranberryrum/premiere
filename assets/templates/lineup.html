@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lineup</title>
+<!--
+  ARCHETYPE: Lineup → focus → device
+  A family of small components (cards, toasts, widgets, suggestions).
+  One arrives huge and shows its personality (thumbnail fans out). The
+  camera pulls back and its siblings arrive one by one beside it. Then the
+  others step back, the chosen one does its own flourish, and the phone
+  forms around it — it was sitting in its real slot all along.
+
+  Beats (seconds)
+    0.0  hold      card A, alone, large
+    0.6  flourish  A's thumbnail stack fans out (spring, small bounce)
+    1.8  pull      camera pulls back to the row; B and C arrive, 0.45s apart
+    4.6  focus     A and C step back and fade; B's calendar page rolls
+    5.6  reveal    phone materialises around B; camera moves in
+    7.4  hold      end frame, ~2.8s
+
+  To adapt: the chosen card (#b) must live inside the phone's screen at
+  its real position. Siblings are world-space copies placed beside it.
+-->
+<link rel="stylesheet" href="../engine/premiere.css">
+<link rel="stylesheet" href="../engine/iphone.css">
+<style>
+  .card {
+    width: 370px; height: 88px; padding: 0 14px 0 18px; border-radius: 22px; background: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 0 0 .5px rgba(0,0,0,.05), 0 6px 22px rgba(0,0,0,.07);
+    font-family: var(--pm-font); color: #1c1c1e;
+  }
+  .card .t { font: 600 16px/20px var(--pm-font); letter-spacing: -.2px; }
+  .card .s { margin-top: 3px; font: 400 13px/16px var(--pm-font); color: #6e6e73; }
+  .thumb { position: relative; width: 58px; height: 58px; flex: none; }
+  .thumb .cv { position: absolute; inset: 4px; border-radius: 9px; box-shadow: 0 2px 6px rgba(0,0,0,.18), inset 0 0 0 .5px rgba(0,0,0,.08); }
+  .cal { position: absolute; inset: 3px; border-radius: 11px; background: #fff; overflow: hidden; box-shadow: 0 2px 7px rgba(0,0,0,.16), inset 0 0 0 .5px rgba(0,0,0,.1); text-align: center; }
+  .cal .m { height: 15px; background: #ff3b30; color: #fff; font: 700 8.5px/15px var(--pm-font); letter-spacing: .6px; }
+  .cal .n { font: 600 27px/34px var(--pm-font); color: #1c1c1e; }
+
+  /* demo app */
+  .app { color: #1c1c1e; }
+  .app .in { position: absolute; left: 0; right: 0; top: 54px; padding: 4px 16px 0; }
+  .search { height: 50px; border-radius: 25px; display: grid; place-items: center; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 18px rgba(0,0,0,.08); font: 600 14px var(--pm-font); }
+  .seg { display: flex; justify-content: space-around; margin: 14px 0 10px; font: 500 12px var(--pm-font); color: #6e6e73; }
+  .seg div { display: grid; justify-items: center; gap: 4px; }
+  .seg i { width: 34px; height: 34px; border-radius: 10px; }
+  .seg .on { color: #1c1c1e; }
+  .slot { height: 88px; margin: 6px 0 18px; }
+  .h { font: 700 19px/24px var(--pm-font); margin: 0 2px 10px; }
+  .row { display: flex; gap: 12px; }
+  .tile { width: 150px; flex: none; }
+  .tile .ph { height: 150px; border-radius: 14px; }
+  .tile .a { margin-top: 7px; font: 600 13px/16px var(--pm-font); }
+  .tile .b { font: 400 12px/15px var(--pm-font); color: #8e8e93; }
+</style>
+</head>
+<body>
+<div class="viewport"><div class="stage"><div class="camera">
+
+  <div class="iphone" id="phone" style="left:748px; top:92px">
+    <div class="app">
+      <div class="in">
+        <div class="search">⌕&nbsp; Search books, authors, clubs</div>
+        <div class="seg"><div class="on"><i data-art="read"></i>Reading</div><div><i data-art="listen"></i>Listen</div><div><i data-art="clubs"></i>Clubs</div></div>
+        <div class="slot" id="slot">
+          <div class="card" id="b">
+            <div><div class="t">Book club this Thursday</div><div class="s">Chapter 9–12 · 6 going ›</div></div>
+            <div class="thumb"><div class="cal"><div class="m">MAY</div><div class="n"><span id="day"></span></div></div></div>
+          </div>
+        </div>
+        <div id="rest">
+          <div class="h">Popular this week ›</div>
+          <div class="row"><div class="tile"><div class="ph" data-art="p1"></div><div class="a">The Salt Road</div><div class="b">Mira Okafor</div></div><div class="tile"><div class="ph" data-art="p2"></div><div class="a">Small Weathers</div><div class="b">J. Halvorsen</div></div><div class="tile"><div class="ph" data-art="p3"></div></div></div>
+          <div class="h" style="margin-top:18px">Because you read Orchard ›</div>
+          <div class="row"><div class="tile"><div class="ph" data-art="q1"></div></div><div class="tile"><div class="ph" data-art="q2"></div></div><div class="tile"><div class="ph" data-art="q3"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Siblings, in world space beside the chosen card -->
+  <div class="card" id="a">
+    <div><div class="t">Continue reading Orchard</div><div class="s">Chapter 8 · 42 min left ›</div></div>
+    <div class="thumb" id="stack"><div class="cv" data-art="orch-3"></div><div class="cv" data-art="orch-2"></div><div class="cv" data-art="orchard"></div></div>
+  </div>
+  <div class="card" id="c">
+    <div><div class="t">New from Ocean Vale</div><div class="s">Out today · Preview ›</div></div>
+    <div class="thumb"><div class="cv" data-art="vale-new"></div></div>
+  </div>
+
+</div></div></div>
+
+<script src="../engine/premiere.js"></script>
+<script src="../engine/iphone.js"></script>
+<script src="../engine/art.js"></script>
+<script>
+  Premiere.paintArt();
+  const phone = Premiere.iphone('#phone');
+  const P = phone.parts;
+  const $ = s => document.querySelector(s);
+  const [a, b, c] = ['#a', '#b', '#c'].map($);
+  const f = Premiere.film({ duration: 10.2 });
+
+  const B = f.rect(b), D = f.rect(phone), gap = 26;
+  // Place siblings in the world, level with the chosen card.
+  a.style.left = B.x - B.w - gap + 'px'; a.style.top = B.y + 'px';
+  c.style.left = B.x + B.w + gap + 'px'; c.style.top = B.y + 'px';
+  const A = f.rect(a);
+  const day = Premiere.counter($('#day'), '7');
+  const covers = document.querySelectorAll('#stack .cv');
+
+  // ------------------------------------------------------------ t = 0
+  const hw = [P.body, ...P.buttons, P.bg, P.statusbar, P.island, P.home];
+  f.set([...hw, $('.search'), $('.seg'), $('#rest')], { opacity: 0 });
+  f.set(phone, { '--bleed': 60 });
+  f.set([b, c], { opacity: 0, x: 36, scale: 0.97 });
+  f.frame(A.cx, A.cy, 2.5);
+
+  // 0.6 — the thumbnail stack fans out
+  const fan = Premiere.spring({ duration: 0.7, bounce: 0.2 });
+  f.to(covers[0], 0.6, 0.9, { rotate: -11, x: -9, y: 1 }, fan);
+  f.to(covers[1], 0.66, 0.9, { rotate: 8, x: 8, y: -1 }, fan);
+  f.to(covers[2], 0.6, 0.9, { scale: 1.04 }, fan);
+
+  // 1.8 — pull back to the row; siblings arrive one by one
+  f.shot(1.8, 1.4, { cx: B.cx, cy: B.cy, scale: 1.45 });
+  f.to([b, c], 2.3, 0.8, { opacity: 1, x: 0, scale: 1 }, 'out', 0.45);
+
+  // 4.6 — focus: the others step back, B's calendar rolls 7 → 3
+  f.to([a, c], 4.6, 0.6, { opacity: 0, scale: 0.96 }, 'out');
+  day.roll(f, 4.8, '3', { dur: 1.0 });
+
+  // 5.6 — the phone forms around B, which was in its real slot all along
+  f.cut(phone, 5.6, { '--bleed': 0 });
+  f.to(P.bg, 5.6, 0.35, { opacity: 1 }, 'out');
+  f.to([P.body, ...P.buttons], 5.7, 0.8, { opacity: 1 }, 'out');
+  f.to([P.statusbar, P.island, P.home, $('.search'), $('.seg')], 5.75, 0.8, { opacity: 1 }, 'out');
+  f.to($('#rest'), 5.9, 0.8, { opacity: 1 }, 'out');
+  f.shot(5.6, 1.5, { cx: D.cx, cy: D.cy, scale: 1.08 });
+
+  f.start();
+</script>
+</body>
+</html>

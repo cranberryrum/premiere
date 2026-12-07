@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hero to device</title>
+<!--
+  ARCHETYPE: Hero → device
+  One component, alone on the canvas, does its trick. Then the phone
+  materialises around it — the component never moves, the world arrives.
+  The camera moves in, the screen scrolls to show context, the camera
+  pulls back to the whole phone and holds.
+
+  Beats (seconds)
+    0.0  hold      the hero card, isolated, lifted (soft shadow)
+    1.0  enter     a detail row slides in under it
+    1.4  flourish  digits roll (odometer)
+    2.9  reveal    hardware + screen chrome + surrounding UI fade in; shadow drops; camera moves in
+    4.6  scroll    screen scrolls to reveal what's below
+    6.6  pull      camera pulls back to the whole device
+    8.0  hold      end frame, 2.5s
+
+  To adapt: replace the .app markup with your screen (HTML or <img>),
+  mark your hero with id="hero", keep everything else hidden at t=0.
+-->
+<link rel="stylesheet" href="../engine/premiere.css">
+<link rel="stylesheet" href="../engine/iphone.css">
+<style>
+  /* ------------- the demo app: replace with your product ------------- */
+  .app { color: #1c1c1e; }
+  .scroll { position: absolute; left: 0; right: 0; top: 0; padding: 60px 16px 140px; }
+  .hdr { padding: 8px 4px 18px; }
+  .hdr h1 { margin: 0; font: 700 34px/41px var(--pm-font); letter-spacing: .4px; }
+  .hdr p { margin: 2px 0 0; font: 400 15px/20px var(--pm-font); color: #6e6e73; }
+
+  .ticket { position: relative; border-radius: 22px; background: #fff; overflow: hidden; box-shadow: 0 0 0 .5px rgba(0,0,0,.06), 0 2px 12px rgba(0,0,0,.06); }
+  .ticket .ph { height: 214px; }
+  .ticket .body { padding: 14px 16px 6px; }
+  .ticket h2 { margin: 0; font: 600 21px/26px var(--pm-font); letter-spacing: -.2px; }
+  .ticket .meta { margin-top: 3px; font: 400 13px/18px var(--pm-font); color: #6e6e73; }
+  .ticket .row { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding: 12px 0 10px; border-top: .5px solid #e5e5ea; }
+  .ticket .row .l { font: 400 13px/17px var(--pm-font); color: #3a3a3c; }
+  .ticket .row .btn2 { padding: 8px 14px; border-radius: 10px; background: #f2f2f7; font: 600 13px/16px var(--pm-font); }
+
+  .code { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px 4px; }
+  .code .l { font: 500 13px/16px var(--pm-font); color: #3a3a3c; }
+  .code .digits { display: flex; gap: 5px; }
+  .code .d { width: 26px; height: 32px; border-radius: 8px; border: 1px solid #e5e5ea; display: grid; place-items: center; font: 600 17px/1 var(--pm-font); background: #fff; }
+
+  .day { display: grid; grid-template-columns: 34px 1fr; gap: 6px; margin-top: 18px; }
+  .day .dl { text-align: center; font: 600 11px/14px var(--pm-font); color: #8e8e93; padding-top: 6px; }
+  .day .dl b { display: block; margin: 3px auto 0; width: 24px; height: 24px; border-radius: 12px; line-height: 24px; font-size: 12px; color: #fff; background: #ff375f; }
+  .day .dl b.o { background: #f2f2f7; color: #3a3a3c; }
+  .items { display: grid; gap: 10px; }
+  .item { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.06), 0 2px 10px rgba(0,0,0,.05); }
+  .item .th { width: 46px; height: 46px; border-radius: 10px; flex: none; }
+  .item .t { font: 600 14px/18px var(--pm-font); }
+  .item .s { font: 400 12px/16px var(--pm-font); color: #8e8e93; }
+  .big { border-radius: 18px; background: #fff; overflow: hidden; box-shadow: 0 0 0 .5px rgba(0,0,0,.06), 0 2px 10px rgba(0,0,0,.05); }
+  .big .ph { height: 170px; }
+  .big .tx { padding: 12px 14px 14px; }
+  .big .t { font: 600 16px/21px var(--pm-font); }
+  .big .s { font: 400 12px/16px var(--pm-font); color: #8e8e93; margin-top: 2px; }
+  .big .cta { margin-top: 12px; padding: 9px; border-radius: 10px; background: #f2f2f7; text-align: center; font: 600 13px/16px var(--pm-font); }
+
+  .sbg { position: absolute; z-index: 20; left: 0; right: 0; top: 0; height: 54px; background: #fff; }
+  .tabbar { position: absolute; z-index: 20; left: 0; right: 0; bottom: 0; height: 90px; display: flex; justify-content: space-around; padding: 10px 18px 0; background: rgba(255,255,255,.94); border-top: .5px solid #e5e5ea; }
+  .tab { display: grid; justify-items: center; gap: 4px; font: 500 10px/12px var(--pm-font); color: #8e8e93; }
+  .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .tab.on { color: #ff375f; }
+</style>
+</head>
+<body>
+<div class="viewport"><div class="stage"><div class="camera">
+
+  <div class="iphone" id="phone" style="left:748px; top:92px">
+    <div class="app">
+      <div class="scroll" id="scroll">
+        <div class="hdr" id="hdr"><h1>Tonight</h1><p>Camden, London</p></div>
+
+        <div class="ticket" id="hero">
+          <div class="ph" data-art="roundhouse-stage"></div>
+          <div class="body">
+            <h2>Phoebe Lane at the Roundhouse</h2>
+            <div class="meta">Fri 22 May · Doors 7:00 PM · Standing</div>
+            <div class="row"><span class="l">Chalk Farm Rd<br>NW1 8EH</span><span class="btn2">Directions</span></div>
+          </div>
+        </div>
+        <div class="code" id="code"><span class="l">Gate code ›</span><span class="digits"><span class="d">◉</span><span class="d"><span id="c1"></span></span><span class="d"><span id="c2"></span></span><span class="d"><span id="c3"></span></span><span class="d"><span id="c4"></span></span></span></div>
+
+        <div id="rest">
+          <div class="day"><div class="dl">Fri<b>22</b></div>
+            <div class="items">
+              <div class="item"><div class="th" data-art="door"></div><div><div class="t">Doors open at 7:00 PM</div><div class="s">Gate B · bags under A4</div></div></div>
+              <div class="item"><div class="th" data-art="kites"></div><div><div class="t">Support: Kites</div><div class="s">7:45 PM · 40 min</div></div></div>
+              <div class="big"><div class="ph" data-art="phoebe-live"></div><div class="tx"><div class="t">Phoebe Lane — the Lanterns tour</div><div class="s">9:00 PM · 1 h 50 min</div><div class="cta">Setlist & lyrics</div></div></div>
+            </div>
+          </div>
+          <div class="day"><div class="dl">Sat<b class="o">23</b></div>
+            <div class="items">
+              <div class="item"><div class="th" data-art="train"></div><div><div class="t">Last train 11:52 PM</div><div class="s">Northern line · Chalk Farm</div></div></div>
+              <div class="item"><div class="th" data-art="merch"></div><div><div class="t">Merch pick-up</div><div class="s">Order #4120 · Stall 3</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sbg" id="sbg"></div>
+      <div class="tabbar" id="tabbar">
+        <div class="tab"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>Discover</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Saved</div>
+        <div class="tab on"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2.5"/><path d="M9 6v12" stroke-dasharray="2 2"/></svg>Tickets</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><path d="M5 6h14v9H9l-4 3z"/></svg>Inbox</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 19c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg>You</div>
+      </div>
+    </div>
+  </div>
+
+</div></div></div>
+
+<script src="../engine/premiere.js"></script>
+<script src="../engine/iphone.js"></script>
+<script src="../engine/art.js"></script>
+<script>
+  Premiere.paintArt();
+  const phone = Premiere.iphone('#phone');
+  const P = phone.parts;
+  const $ = s => document.querySelector(s);
+  const hero = $('#hero'), code = $('#code'), scroll = $('#scroll');
+  const f = Premiere.film({ duration: 10.5 });
+
+  // Where things are in the world, measured from the natural layout.
+  const H = f.rect(hero), C = f.rect(code), D = f.rect(phone);
+  const heroCy = (H.y + C.y + C.h) / 2;        // hero + its detail row, together
+
+  // Odometer digits: start at 0000, roll to 0811.
+  const digits = ['#c1', '#c2', '#c3', '#c4'].map(s => Premiere.counter($(s), '0'));
+
+  // ------------------------------------------------------------ t = 0
+  // Only the hero exists. Hardware, screen chrome and surrounding UI are hidden.
+  const world = [P.body, ...P.buttons, P.bg, P.statusbar, P.island, P.home, $('#hdr'), $('#rest'), $('#tabbar'), $('#sbg')];
+  f.set(world, { opacity: 0 });
+  f.set(phone, { '--bleed': 80 });                 // let the lifted shadow out
+  f.set(hero, { '--lift': 1 });
+  hero.classList.add('lift');
+  f.set(code, { opacity: 0, y: 10 });
+  f.frame(H.cx, heroCy, 1.55);
+
+  // 1.0 — detail row arrives, 1.4 — digits roll
+  f.to(code, 1.0, 0.7, { opacity: 1, y: 0 }, 'out');
+  digits[0].roll(f, 1.4, '0', { dur: 0.01 });
+  digits[1].roll(f, 1.4, '8', { dur: 1.0 });
+  digits[2].roll(f, 1.48, '1', { dur: 1.0 });
+  digits[3].roll(f, 1.56, '1', { dur: 1.0 });
+
+  // 2.9 — the device materialises around the hero. The hero does not move.
+  f.cut(phone, 2.9, { '--bleed': 0 });
+  // Screen first, hardware a beat later: a half-faded white screen over
+  // half-faded black glass reads as grey mud.
+  f.to(P.bg, 2.9, 0.35, { opacity: 1 }, 'out');
+  f.to([P.body, ...P.buttons], 3.0, 0.8, { opacity: 1 }, 'out');
+  f.to(hero, 2.9, 0.8, { '--lift': 0 }, 'out');
+  f.to([P.statusbar, P.island, P.home, $('#hdr'), $('#tabbar'), $('#sbg')], 3.05, 0.8, { opacity: 1 }, 'out');
+  f.to($('#rest'), 3.15, 0.8, { opacity: 1 }, 'out');
+  f.shot(2.9, 1.3, { cx: D.cx, cy: D.y + 330, scale: 1.85 });
+
+  // 4.6 — scroll to show what's below
+  f.to(scroll, 4.6, 1.5, { y: -360 }, 'inOut');
+  f.shot(4.6, 1.5, { cy: D.y + 470 });
+
+  // 6.6 — pull back to the whole device, then hold
+  f.to(scroll, 6.6, 1.4, { y: -80 }, 'inOut');
+  f.shot(6.6, 1.4, { cx: D.cx, cy: D.cy - 40, scale: 1.12 });   // end frame: top margin, bottom kisses the edge
+
+  f.start();
+</script>
+</body>
+</html>

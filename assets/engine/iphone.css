@@ -1,0 +1,101 @@
+/*
+ * iPhone 16 Pro, drawn in points (1pt = 1 CSS px at camera scale 1).
+ * Screen 402 x 874 pt, display corner radius 62 pt, Dynamic Island
+ * 126 x 37 pt at 11 pt from the top. Natural Titanium rim by default.
+ */
+.iphone {
+  --screen-w: 402px;
+  --screen-h: 874px;
+  --screen-r: 62px;
+  --bezel: 7px;                    /* black border glass */
+  --rim: 4px;                      /* titanium band */
+  --inset: calc(var(--bezel) + var(--rim));
+  --bleed: 0;                      /* >0 lets a lifted element's shadow escape the screen */
+  --rim-a: #e4e3df; --rim-b: #a9a8a4; --rim-c: #f4f3ef; --rim-d: #8e8d89;
+  --screen-bg: #fff;
+  position: absolute;
+  width: calc(var(--screen-w) + 2 * var(--inset));
+  height: calc(var(--screen-h) + 2 * var(--inset));
+}
+.iphone.black   { --rim-a: #3b3b3d; --rim-b: #232325; --rim-c: #6a6a6c; --rim-d: #151516; }
+.iphone.white   { --rim-a: #ecebe7; --rim-b: #c9c8c4; --rim-c: #fbfaf8; --rim-d: #a7a6a2; }
+.iphone.desert  { --rim-a: #c9b39b; --rim-b: #a89077; --rim-c: #e2cfba; --rim-d: #8a735c; }
+
+/* The hardware: titanium band + black glass. A separate layer from the
+   screen so the device can materialise around a lifted element. */
+.iphone .pm-body {
+  position: absolute; inset: 0;
+  border-radius: calc(var(--screen-r) + var(--inset));
+  padding: var(--rim);
+  background:
+    linear-gradient(90deg, var(--rim-d) 0%, var(--rim-c) 1.4%, var(--rim-b) 3%, var(--rim-a) 8%, var(--rim-a) 92%, var(--rim-b) 97%, var(--rim-c) 98.6%, var(--rim-d) 100%);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, .35), inset 0 1px 1px rgba(255, 255, 255, .7);
+}
+.iphone .pm-glass {
+  width: 100%; height: 100%;
+  border-radius: calc(var(--screen-r) + var(--bezel));
+  background: #000;
+  box-shadow: inset 0 0 0 1px #1b1b1b;
+}
+.iphone .pm-screen {
+  position: absolute; left: var(--inset); top: var(--inset);
+  width: var(--screen-w); height: var(--screen-h);
+  clip-path: inset(calc(var(--bleed) * -1px) round var(--screen-r));
+  isolation: isolate;
+  font-family: var(--pm-font);
+  color: #222;
+}
+.iphone .pm-screen-bg { position: absolute; inset: 0; border-radius: var(--screen-r); background: var(--screen-bg); }
+/* The app lives in .app; anything that scrolls lives in .app .scroll */
+.iphone .app { position: absolute; inset: 0; }
+
+/* ------------------------------------------------- Dynamic Island */
+.iphone .pm-island {
+  position: absolute; z-index: 30;
+  top: 11px; left: 50%; transform: translateX(-50%);
+  width: 126px; height: 37px; border-radius: 19px; background: #000;
+}
+.iphone .pm-island::after {          /* front camera, barely visible */
+  content: ""; position: absolute; right: 13px; top: 12px; width: 13px; height: 13px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #2a2f4a 0 18%, #0c0d16 40%, #050507 70%);
+}
+
+/* ------------------------------------------------- Status bar */
+.iphone .pm-statusbar {
+  position: absolute; z-index: 25; left: 0; right: 0; top: 0; height: 54px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 2px 30px 0 52px;
+  color: #000; pointer-events: none;
+}
+.iphone .pm-statusbar .time {
+  width: 54px; text-align: center;
+  font: 600 17px/22px "SF Pro Text", -apple-system, system-ui, sans-serif;
+  letter-spacing: -0.4px;
+  font-feature-settings: "tnum" 0;
+}
+.iphone .pm-statusbar .icons { display: flex; align-items: center; gap: 6px; padding-top: 1px; }
+.iphone .pm-statusbar svg { display: block; fill: currentColor; }
+.iphone.dark .pm-statusbar, .iphone .pm-statusbar.light { color: #fff; }
+
+/* ------------------------------------------------- Home indicator */
+.iphone .pm-home {
+  position: absolute; z-index: 25; left: 50%; bottom: 8px; transform: translateX(-50%);
+  width: 139px; height: 5px; border-radius: 3px; background: #000;
+}
+.iphone.dark .pm-home { background: #fff; }
+
+/* ------------------------------------------------- Side buttons */
+.iphone .pm-btn {
+  position: absolute; width: 3px; border-radius: 1.5px;
+  background: linear-gradient(90deg, var(--rim-d), var(--rim-a) 60%, var(--rim-c));
+}
+.iphone .pm-btn.l { left: -2.5px; }
+.iphone .pm-btn.r { right: -2.5px; transform: scaleX(-1); }
+.iphone .pm-btn.action { top: 186px; height: 34px; }
+.iphone .pm-btn.volup  { top: 252px; height: 64px; }
+.iphone .pm-btn.voldn  { top: 330px; height: 64px; }
+.iphone .pm-btn.power  { top: 276px; height: 100px; }
+.iphone .pm-btn.camctl { top: 560px; height: 58px; width: 2px; right: -1.5px; }
+
+/* A layer that can be lifted out of the screen (shared element). */
+.lift { box-shadow: 0 10px 30px rgba(0,0,0,calc(.08 * var(--lift, 0))), 0 2px 6px rgba(0,0,0,calc(.05 * var(--lift, 0))); }

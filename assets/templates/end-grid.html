@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>End grid</title>
+<!--
+  ARCHETYPE: End grid (the closer)
+  Everything that shipped, at once. Columns of phones, each a different
+  screen, glide in alternating directions — one move, a hold, another
+  move. Then the outer columns step away and one phone is left, centred.
+  Use it as the last shot of a launch, or alone as a "what's new" sizzle.
+
+  Beats (seconds)
+    0.0  hold      grid, already in place
+    0.5  glide 1   odd columns up, even columns down (1.5s, ease-in-out)
+    3.0  glide 2   reverse
+    5.5  glide 3   the centre column brings the hero phone to the middle
+    7.4  resolve   outer columns fade and part; camera settles on the hero
+    8.8  hold      end frame
+
+  To adapt: fill SCREENS with your screens (HTML, or <img src> of
+  Simulator captures). 5 columns x 5 rows = 25 slots; repeats are fine
+  as long as neighbours differ.
+-->
+<link rel="stylesheet" href="../engine/premiere.css">
+<link rel="stylesheet" href="../engine/iphone.css">
+<style>
+  .col { position: absolute; }
+  .col .iphone { position: absolute; left: 0; }
+  .app { color: #1c1c1e; font-family: var(--pm-font); }
+  .pad { position: absolute; left: 0; right: 0; top: 58px; padding: 0 18px; }
+  .lt { font: 700 30px/36px var(--pm-font); margin: 8px 0 14px; }
+  .h3 { font: 700 18px/23px var(--pm-font); margin: 18px 0 10px; }
+  .ph { border-radius: 16px; }
+  .sm { font: 400 13px/17px var(--pm-font); color: #6e6e73; }
+  .t { font: 600 15px/20px var(--pm-font); }
+  .row { display: flex; gap: 10px; }
+  .btn { margin-top: 16px; height: 48px; border-radius: 12px; display: grid; place-items: center; font: 600 16px var(--pm-font); color: #fff; background: #1c1c1e; }
+  .btn.accent { background: #ff375f; }
+  .search { height: 48px; border-radius: 24px; display: grid; place-items: center; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.08); font: 600 14px var(--pm-font); margin-top: 4px; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px 0; text-align: center; font: 500 13px/32px var(--pm-font); }
+  .cal .on { background: #1c1c1e; color: #fff; border-radius: 16px; }
+  .cal .rg { background: #f2f2f7; }
+  .bub { max-width: 76%; padding: 10px 14px; border-radius: 20px; font: 400 15px/20px var(--pm-font); margin: 8px 0; }
+  .bub.in { background: #f2f2f7; }
+  .bub.out { background: #ff375f; color: #fff; margin-left: auto; }
+  .stat { flex: 1; padding: 14px; border-radius: 14px; background: #f7f7f8; }
+  .stat b { display: block; font: 700 22px/26px var(--pm-font); }
+  .list .it { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: .5px solid #e5e5ea; }
+  .list .th { width: 52px; height: 52px; border-radius: 12px; flex: none; }
+</style>
+</head>
+<body>
+<div class="viewport"><div class="stage"><div class="camera" id="cam"></div></div></div>
+
+<script src="../engine/premiere.js"></script>
+<script src="../engine/iphone.js"></script>
+<script src="../engine/art.js"></script>
+<script>
+  // ---------------------------------------------------- the screens
+  // Each returns the inner HTML of .app. Swap for your own screens.
+  const SCREENS = {
+    home: s => `<div class="pad"><div class="search">⌕&nbsp; Where to next?</div>
+      <div class="h3">Recently viewed ›</div><div class="row">${[1,2,3].map(i => `<div style="width:116px"><div class="ph" style="height:116px" data-art="${s}h${i}"></div><div class="t" style="margin-top:6px;font-size:13px">Lisbon</div><div class="sm">2 beds · 4.9</div></div>`).join('')}</div>
+      <div class="h3">Stay in Lisbon ›</div><div class="row"><div class="ph" style="width:220px;height:210px" data-art="${s}w1"></div><div class="ph" style="width:220px;height:210px" data-art="${s}w2"></div></div></div>`,
+    detail: s => `<div class="ph" style="position:absolute;inset:0 0 auto;height:360px;border-radius:0" data-art="${s}hero"></div>
+      <div style="position:absolute;left:0;right:0;top:330px;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:26px 20px">
+      <div style="text-align:center;font:700 24px/30px var(--pm-font)">Casa do Rio</div><div class="sm" style="text-align:center;margin-top:4px">Entire home · 3 bedrooms · 2 baths</div>
+      <div class="row" style="justify-content:space-around;margin:22px 0;text-align:center"><div><b style="font:700 18px var(--pm-font)">4.96</b><div class="sm">★★★★★</div></div><div><b style="font:700 18px var(--pm-font)">Guest</b><div class="sm">favourite</div></div><div><b style="font:700 18px var(--pm-font)">212</b><div class="sm">Reviews</div></div></div>
+      <div class="list"><div class="it"><div class="th" style="border-radius:26px" data-art="${s}host"></div><div><div class="t">Hosted by Inês</div><div class="sm">Superhost · 6 years</div></div></div></div>
+      <div class="btn accent" style="margin-top:120px">Reserve</div></div>`,
+    profile: s => `<div class="pad"><div class="lt">Profile</div>
+      <div class="row" style="align-items:center;gap:18px;padding:18px;border-radius:20px;box-shadow:0 2px 14px rgba(0,0,0,.08)"><div style="width:84px;height:84px;border-radius:42px" data-art="${s}me"></div><div style="flex:1"><div class="t" style="font-size:22px">Sam</div><div class="sm">Lisbon, Portugal</div></div><div class="sm" style="text-align:right"><b style="font:700 18px var(--pm-font);color:#1c1c1e">14</b><br>trips</div></div>
+      <div class="row" style="margin-top:14px"><div class="stat"><b>32</b><span class="sm">Reviews</span></div><div class="stat"><b>6</b><span class="sm">Years</span></div></div>
+      <div class="list" style="margin-top:14px">${['Past trips', 'Connections', 'Account settings', 'Get help'].map((t, i) => `<div class="it"><div class="th" data-art="${s}p${i}"></div><div class="t">${t}</div></div>`).join('')}</div></div>`,
+    calendar: s => `<div class="pad"><div class="lt">August</div><div class="cal">${'SMTWTFS'.split('').map(d => `<div class="sm" style="line-height:20px">${d}</div>`).join('')}${Array.from({ length: 35 }, (_, i) => { const d = i - 2; const cls = d === 14 || d === 18 ? 'on' : d > 14 && d < 18 ? 'rg' : ''; return `<div class="${cls}">${d > 0 && d < 32 ? d : ''}</div>`; }).join('')}</div>
+      <div style="margin-top:22px;padding:18px;border-radius:18px;background:#1c1c1e;color:#fff"><div class="sm" style="color:#aaa">Aug 14 – 18 · 4 nights</div><div style="font:700 34px/42px var(--pm-font)">€ 640</div><div class="sm" style="color:#aaa">Total before taxes</div></div></div>`,
+    confirm: s => `<div class="pad" style="background:#f6f2ea;top:0;bottom:0;padding-top:96px"><div style="text-align:center;font:700 28px/34px var(--pm-font)">Your table<br>is booked!</div>
+      <div style="margin:22px 0;padding:14px;border-radius:20px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.08)"><div class="ph" style="height:210px" data-art="${s}dish"></div><div class="t" style="margin-top:12px">Chef's tasting menu</div><div class="sm">Fri 22 May · 8:30 PM · 2 guests</div></div>
+      <div class="btn">Invite guests</div></div>`,
+    chat: s => `<div class="pad"><div class="lt">Inês</div><div class="bub in">Welcome! The door code is in your trip tab 🙂</div><div class="bub out">Amazing, thank you! Landing around 3pm.</div><div class="bub in">Perfect. There's a great bakery on the corner for breakfast.</div><div class="ph" style="height:220px;margin:10px 0 0 0;width:76%" data-art="${s}bakery"></div><div class="bub out">Saved it 🥐</div></div>`,
+    gallery: s => `<div class="pad"><div class="lt">Add photos</div><div class="sm" style="margin:-8px 0 14px">Add at least 5 photos</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${Array.from({ length: 8 }, (_, i) => `<div class="ph" style="height:${i % 3 ? 150 : 190}px;border-radius:12px" data-art="${s}g${i}"></div>`).join('')}</div></div>`,
+  };
+  const ORDER = ['home', 'detail', 'profile', 'calendar', 'confirm', 'chat', 'gallery'];
+
+  // ---------------------------------------------------- build the grid
+  const COLS = 5, ROWS = 6, PX = 500, PY = 960, HERO_ROW = 3;
+  const cam = document.getElementById('cam');
+  const cols = [];
+  let hero;
+  for (let c = 0; c < COLS; c++) {
+    const col = document.createElement('div');
+    col.className = 'col';
+    col.style.left = 960 - 212 + (c - 2) * PX + 'px';
+    col.style.top = 540 - 448 - HERO_ROW * PY + 'px';
+    for (let r = 0; r < ROWS; r++) {
+      const kind = c === 2 && r === HERO_ROW ? 'home' : ORDER[(c * 3 + r * 2) % ORDER.length];
+      const ph = document.createElement('div');
+      ph.style.top = r * PY + 'px';
+      ph.innerHTML = `<div class="app">${SCREENS[kind]('c' + c + 'r' + r)}</div>`;
+      col.appendChild(ph);
+      Premiere.iphone(ph, { screenBg: kind === 'confirm' ? '#f6f2ea' : '#fff' });
+      if (c === 2 && r === HERO_ROW) hero = ph;
+    }
+    cam.appendChild(col);
+    cols.push(col);
+  }
+  Premiere.paintArt();
+
+  const f = Premiere.film({ duration: 10.3 });
+  const H = f.rect(hero);
+
+  // ------------------------------------------------------------ timeline
+  // Columns start offset so the hero is not in view yet; each glide moves
+  // odd and even columns in opposite directions by one row.
+  const dir = c => (c % 2 ? 1 : -1);
+  // Neighbouring columns sit a quarter row apart, so the grid reads as staggered.
+  const start = c => (c === 2 ? -PY * 1.5 : dir(c) * PY * 1.25);
+  cols.forEach((col, c) => f.set(col, { y: start(c) }));
+  f.frame(960, 540, 0.62);
+
+  const glides = [0.5, 3.0, 5.5];
+  glides.forEach((t0, i) => {
+    cols.forEach((col, c) => {
+      const target = c === 2 ? start(c) + PY * 0.5 * (i + 1) : start(c) - dir(c) * PY * 0.5 * (i + 1);
+      f.to(col, t0 + Math.abs(c - 2) * 0.04, 1.5, { y: target }, 'inOut');
+    });
+  });
+  // (the centre column's third glide ends exactly on the hero: y = 0)
+
+  // 7.4 — resolve: outer columns step away; camera settles on the hero
+  cols.forEach((col, c) => {
+    if (c === 2) return;
+    f.to(col, 7.4 + (Math.abs(c - 2) - 1) * 0.06, 0.9, { opacity: 0, x: Math.sign(c - 2) * 80 }, 'out');
+  });
+  // the hero's neighbours in its own column leave too: one phone remains
+  Array.from(cols[2].children).forEach(ph => { if (ph !== hero) f.to(ph, 7.4, 0.8, { opacity: 0 }, 'out'); });
+  f.shot(7.4, 1.4, { cx: H.cx, cy: H.cy + 60, scale: 1.06 });
+
+  f.start();
+</script>
+</body>
+</html>
