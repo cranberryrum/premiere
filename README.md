@@ -6,7 +6,14 @@ A real iPhone 16 Pro with the real iOS status bar, on a flat `#F5F5F5` canvas. O
 
 It's a [Claude skill](https://docs.claude.com/en/docs/claude-code/skills). Ask Claude for "a launch video for our new trips tab" or "a feature film for the smart suggestions", and it builds the film as a deterministic HTML timeline and renders it frame by frame to a 60 fps MP4 / MOV (1080p or 4K).
 
-**Watch the four demo films:** [Releases → demo films](https://github.com/cranberryrum/premiere/releases/tag/demos)
+**Watch the demo films:** [Releases → demo films](https://github.com/cranberryrum/premiere/releases/tag/demos)
+
+## Made with premiere
+
+Real apps, real screens:
+
+- **[Sinced: widgets](https://github.com/cranberryrum/premiere/releases/download/demos/sinced-widgets.mp4)**: one widget ticks over, pulls back to a wall of every design, and four fly home to a Home Screen. Curation shape.
+- **[Headout: wishlist](https://github.com/cranberryrum/premiere/releases/download/demos/wishlist.mp4)**: an experience card is saved, the phone forms around it, and the camera follows it into the Wishlist tab. Hero → device shape.
 
 ## Install
 
