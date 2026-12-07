@@ -266,7 +266,8 @@
           const c = cols[i];
           if (!c || !/\d/.test(ch)) return;
           const target = +ch + spins * 10 * (+ch === c.value ? 0 : 1);
-          const state = c.state || (c.state = { pos: c.value });
+          if (!c.state) { c.state = { pos: c.value }; f.set(c.state, { pos: c.value }); }
+          const state = c.state;
           f.to(state, t0 + i * stagger, dur, { pos: target }, e);
           c.value = +ch;
           if (!c.bound) {
